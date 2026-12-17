@@ -1,59 +1,68 @@
-# Learning Hub: instructions for Claude
+# Studio Zero: istruzioni per Claude
 
-A static site (GitHub Pages) that holds one learning topic per week as 7 short interactive modules, an archive of past weeks, and a weekly check-in. The user is neurodivergent (ADHD): short stops, tappable visuals, hooks tying theory to practice, short dense videos, no walls of text. See `profile.js`.
+App web installabile (PWA) che funziona offline sul telefono Android dell'utente, pubblicata con GitHub Pages da `main` (root). Insegna produzione musicale house/techno da zero. L'utente ha problemi di attenzione: tappe brevi, sempre qualcosa da toccare, niente muri di testo. Lingua: italiano, termini tecnici in inglese come in Ableton.
 
-## Weekly loop
+Percorso (in quest'ordine): **Ableton Live** (fatto) → Splice → Serum 2 → Arturia → FabFilter Pro-Q 4. Le tracce future sono in `content/tracks.js` con `status: "soon"`.
 
-1. The user opens a chat and says the topic for next week (or sends a check-in, see below).
-2. Read the latest check-in issues: `gh issue list --label checkin --state open --json number,title,body` (or the GitHub MCP tool). The body ends with a `<!-- hub-checkin {...} -->` JSON comment. Close issues you have processed.
-3. Update `profile.js`: adjust `works` / `avoid` from the feedback (stops that helped or did not, focus, length, best formats). Set `next` to `{topic, status}`.
-4. Research the topic (current sources, web search). Never invent video URLs: use a real page you found, or `kind: "search"` with a query.
-5. Write `weeks/wNN.js` (next number, two digits) following the schema below. Add it to `weeks/manifest.js`. Bump `HUB.v` in `config.js`.
-6. Test locally (`python3 -m http.server`, open on a 390px-wide viewport), then commit to `main`. GitHub Pages deploys from `main` root.
-7. The newest week is "This week"; all earlier weeks appear in the Archive automatically. Do not delete old weeks.
+## File
 
-## Week schema (`weeks/wNN.js`)
+- `index.html`: shell; carica gli script in ordine (store, audio, ui, art, blocks, widgets, contenuti, app).
+- `css/app.css`: tutto lo stile (tema scuro "studio di notte", font locali in `fonts/`).
+- `js/store.js`: progressi in localStorage, XP, streak, ripasso a scatole di Leitner.
+- `js/audio.js`: suoni sintetizzati con Web Audio (nessun file audio) e `Transport` a sedicesimi.
+- `js/ui.js`: `h()` per il DOM, testo con mini-markup, manopole, fader, missioni, aiuti a gradini.
+- `js/art.js`: illustrazioni SVG (`SZ.art.get(nome)`) e glifi delle card.
+- `js/blocks.js`: blocchi generici. `js/widgets.js`: simulatori interattivi.
+- `js/app.js`: router (`#/`, `#/t/<traccia>`, `#/l/<livello>`, `#/review`, `#/quick`, `#/glossary`, `#/me`), riscaldamento, fine livello, PWA.
+- `content/tracks.js` (tracce + metodo), `content/<traccia>.js` (livelli), `content/glossary.js`.
+- `sw.js`: cache offline. **A ogni pubblicazione cambia `VERSION`** e aggiungi ogni file nuovo a `FILES`.
+
+## Aggiungere una traccia (es. Splice)
+
+1. Studia l'argomento con fonti attuali e verificate (manuali ufficiali, note di rilascio). Mai inventare fatti, prezzi o link.
+2. Crea `content/<id>.js` con `SZ.content.<id> = { intro, version, outro, levels: [...] }`, aggiungi lo script in `index.html` e il file in `sw.js`, metti `status: "open"` in `content/tracks.js`.
+3. Aggiungi i termini a `content/glossary.js` con `lv` = id del livello che li sblocca.
+4. Testa a 390 px di larghezza (vedi sotto), poi commit su `main` con `VERSION` aggiornata.
+
+## Schema di un livello
 
 ```js
-window.WEEKS = window.WEEKS || [];
-window.WEEKS.push({
-  id: "w02", n: 2, lang: "en",          // lang: "en" or "it" (module UI strings; hub chrome is always English)
-  topic: "…", start: "YYYY-MM-DD",     // start = the Monday
-  summary: "One sentence.",
-  days: [ /* exactly 7 */ {
-    n: 1, title: "…", sub: "…",
-    keywords: ["…"],                   // 5-6 short words: they become the mind map
-    nodes: [ /* 5-7 stops, about 18-20 min total */ ],
-    extra: [ { kind: "video"|"read", t: "…", src: "…", url: "https://…" },
-             { kind: "search", t: "…", q: "youtube search query" } ]
-  } ]
-});
+{ id: "sp1", title, sub, color: "#52dcf2", min: 6, boss?: true,
+  terms: ["id-glossario"], takeaways: ["3 frasi con **grassetto**"],
+  blocks: [ ... ] }
 ```
 
-Each node has `type`, `title`, `min` (minutes). Types:
+Blocchi (`type`):
 
-| type | fields |
+| type | campi |
 |---|---|
-| `hook` | `text`, `practice` |
-| `cards` | `items: [{t, d, use?, svg?}]`, `note?` (tap to reveal) |
-| `sort` | `intro`, `buckets: [..]`, `items: [{t, b}]` (b = bucket index), `hints?: {item: text}` |
-| `order` | `intro`, `items: [{t, lvl}]` in the correct order, `doneMsg?`, `wrongMsg?` |
-| `quiz` | `qs: [{q, o: [..], a, why}]`, or with `retry: true`: `o: [{t, ok?, why}]` |
-| `compare` | `a: {name, icon}`, `b: {name, icon}`, `rows: [{k, a, b}]`, `note?` (icon: leaf, paw, random, parallel) |
-| `ranges` | `intro`, `min0`, `max0`, `step?`, `unit`, `edge`, `items: [{t, from, to, d}]` |
-| `slider` | `intro`, `visual: "thread"\|"bar"`, `lo`, `hi`, `levels: [{n?, t, alias?, d, facts?: [{k, v}]}]` |
-| `hotspots` | `intro`, `parts: [{id, t, show, d, wide?}]` (tap parts of a labelled object) |
-| `map` | none: built from the day's `keywords` |
-| `finalmap` | none: last stop of day 7 |
+| `hook` | `q`, `text`, `practice`, `kicker?`, `demo?` (`houseLoop`, `kickOnly`, `pump`), `demoLabel?`, `demoSub?` |
+| `duo` | `title`, `s` (da zero, con analogia), `t` (tecnico entry level), `slang?`, `art?` (nome in art.js) |
+| `cards` | `title`, `intro?`, `items: [{t, sub?, s?, tt?, c?, glyph?}]` (carosello orizzontale, si girano) |
+| `quiz` | `qs: [{q, o: [..], a, why}]`, `label?`, `title?`, `noWarm?` |
+| `sort` | `title`, `intro?`, `buckets`, `colors?`, `items: [{t, b}]`, `hints?: {testo: indizio}`, `help?` |
+| `order` | `title`, `intro?`, `items` (ordine giusto), `doneMsg?`, `wrongMsg?`, `help?` |
+| `compare` | `title`, `a: {name, c}`, `b: {name, c}`, `rows: [{k, a, b}]`, `note?` |
+| `info` | `kind: "tip"/"warn"/"news"`, `h`, `text`, `cta?` |
+| `checklist` | `id`, `title`, `intro?`, `items` |
+| `widget` | `w` (nome in widgets.js), `title`, `intro`, parametri del widget |
 
-Day 2 onward starts with an automatic recap of the previous day's quiz; day 1 recaps last week's day 7 quiz. Keep one non-retry `quiz` per day for that.
+Qualsiasi blocco può avere `pro: true` (sfida facoltativa) e `min`. Testo: `**grassetto**`, `==evidenza==`, `[[mod+T]]` per i tasti (diventa Cmd o Ctrl secondo l'impostazione Mac/Windows).
 
-Rules: 5-7 stops per day, each with something to tap; every day opens with a hook linking theory to a practical use; accurate facts from sources you checked; paraphrase, do not copy text; no real-person photos; no copyrighted characters.
+Widget esistenti: `tempo`, `liveMap`, `session`, `drumrack`, `pianoroll`, `chain`, `mixer`, `sidechain`, `automation`, `arranger`, `warp`. Un widget nuovo riceve `(b, cx)`, usa `SZ.ui.missions([...])` e chiama `cx.done()` quando le missioni sono finite; registra la pulizia con `cx.onLeave()`.
 
-## Feedback path
+## Regole didattiche
 
-The page cannot write to Claude. Feedback is stored in the browser; the weekly check-in opens a prefilled GitHub issue (label `checkin`) in this repo. Read it as in step 2.
+- Ogni concetto ha **due spiegazioni**: da zero (analogia quotidiana) e tecnica (parole dello studio). Massimo 3 frasi ciascuna.
+- Ogni livello: gancio pratico → concetto → attività da toccare → quiz. 5–9 tappe, 4–8 minuti.
+- Zona di sviluppo prossimale: un passo nuovo per livello, aiuti a gradini (`help`), esempio svolto → completamento → da solo.
+- Una domanda non-`noWarm` per livello alimenta il riscaldamento del livello successivo.
+- Parafrasa sempre, niente testi copiati. Niente foto di persone reali, niente loghi o personaggi protetti.
 
-## Files
+## Test
 
-`index.html`, `style.css`, `app.js` (renderers, router), `config.js` (repo name, cache version), `profile.js` (profile and next week), `weeks/` (content).
+```
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+Apri a 390×844 con un browser headless (Playwright + Chrome), percorri ogni livello e controlla che non ci siano errori in console e che compaia la scheda di fine livello.
